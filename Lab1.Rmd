@@ -1,0 +1,83 @@
+---
+title: "Laboratorio I"
+author: "David Puchana"
+date: "2025-09-02"
+output:
+  pdf_document: default
+header-includes:
+  - \usepackage[most]{tcolorbox}
+  - \usepackage{xcolor}
+---
+
+## Resúmen de la base de datos
+
+Partimos por traer las librerías necesarias para trabajar a lo largo del informe para posteriormente abrir la base de datos correspondiente al ejercicio y realizar un resúmen de sus variables[^1].
+
+[^1]: No se ha incluyó la variable **'N° Registro'** ya que es un identificador y no aporta al análisis de los datos. 
+
+```{r data, results='asis', include=TRUE, echo=TRUE}
+library(pacman)
+p_load(tidyverse, readxl, kableExtra, knitr)
+
+data <- read_excel('Base empresas.xlsx')
+txt_1  <- "Variables de interés: "
+txt_2  <- paste(names(data), collapse = ", ")
+
+smry_data <- function(dta){
+  
+   is_cat <- is.character(dta) || is.factor(dta) || is.logical(dta)
+    
+   data.frame(
+    type = ifelse(is_cat, 'categorical', 'numeric'),
+    categories = ifelse(is.character(dta), paste(unique(dta), collapse = ', '), '-'),
+    n = length(dta),
+    min = ifelse(is.numeric(dta), as.character(round(min(dta), 2)), '-'),
+    q25 = ifelse(is.numeric(dta), as.character(round(quantile(dta, 0.25), 2)), '-'),
+    mean = ifelse(is.numeric(dta), as.character(round(mean(dta), 2)), '-'),
+    q50 = ifelse(is.numeric(dta), as.character(round(quantile(dta, 0.5), 2)), '-'),
+    q75 = ifelse(is.numeric(dta), as.character(round(quantile(dta, 0.75), 2)), '-'),
+    max = ifelse(is.numeric(dta), as.character(round(max(dta), 2)), '-')
+  )
+}
+
+smry <- lapply(data[, 2:6], smry_data) %>%
+  bind_rows() %>%
+  mutate(
+    var = names(data[,2:6])
+  ) %>%
+  select(var, type, categories, n, min, q25, mean, q50, q75, max) 
+
+kable(smry, digits = 1, caption = "Resúmen de datos empresa",
+      booktabs = TRUE, longtable = TRUE) %>%
+  kable_styling(latex_options = c("hold_position", "striped"), font_size = 10) %>%
+  column_spec(3, width = "4cm")
+```
+
+Como se puede observar en la la Table 1 no hay missing en la base de datos, razon por la cual todas las variables tienen un total de 6369 observaciones. Las variables incluidas en la base son: 
+
+* *Estado Civil*: Es una varible cualitativa - categórica - , con 6 categorias que se pueden observar en la *Tabla* 1 columna *categories*.
+* *Nivel*: Variable cualitativa - categórica  y ordinal con 7 categorias correspondientes al nivel educativo más alto obtenido por el empleado. Las categorias de la variable se pueden observar en la *Tabla 1* columna *categories*
+* *Edad*: Variable cuantitativa y continua correspondiente a la edad del trabajador. Al parecer se están tomando tanto los años como los meses de vida, razón por la cual las edades observadas incluyen decimales. Se observa que la persona más joven de la empresa tiene 18.85 años, mientras que la de mayor edad alcanza los 79.93 años. Por otra parte, la media de edad es de 36.99 años y la mediana de 35.42 años, lo que sugiere que la distribución de las edades presenta una ligera asimetría hacia la derecha.
+* *Hijos*: Variable cuantitativa y discreta correspondiente a la cantidad de hijos de cada trabajador. De acuerdo a la información de la *Tabla 1*, algunos trabajadores no tienen hijos y los que más tienen llegan hasta los 5. 
+* *Salario*: Variable cuantitativa y continua correspondiente al salario del trabajador. La variable parece tener inconsistenacias ya que algunos salarios son iguales a cero, lo que no resulta lógico, a no ser de que la variable haya sido escalada, en cuyo caso el cero correspondería al valor mínimo pagado en la compañia y de forma analoga el 9 equivaldría al valor máximo pagado a los trabajadores. Sumado a esto se observa que la media del salario de la empresa es de 2.5 y la mediana es de 1.9, lo que da indicios de que la distribución de los salarios en la empresa es asiméterica a la derecha.
+
+
+
+
+1. Individuo: Los individuos de esta ejercicio son cada uno de los empleados que corresponden a cada una de las filas de la base de datos.
+
+2. Población: Corresponde al total de empleados de la empresa a los que se le ha tomado la información correspondiente a: 
+
+
+ 3. Muestra: La muestra en este ejercicio corresponde a un subconjunto de la población de tamaño 100, que ha sido tomado aleatoriamente por medio del siguiente algoritmo:
+ 
+```{r sub_data, include=TRUE, echo=TRUE}
+
+set.seed(157)
+idx <- sample(1:nrow(data), 100, replace = FALSE)
+
+sample_data <- data[idx,] 
+```
+
+
+
